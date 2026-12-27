@@ -148,7 +148,7 @@ footer{margin-top:25px;border-top:1px solid var(--line);padding-top:25px;text-al
 <div data-s="cardio"><div id="cardio"></div><button id="addCardio">إضافة كارديو</button></div>
 <div data-s="weight"><div class="row"><label>وزنك اليوم (كجم)<input type="number" inputmode="decimal" min="0" step="0.1" id="body"></label></div></div>
 <div data-s="steps"><div class="row"><label>الخطوات<input type="number" inputmode="numeric" min="0" id="steps"></label></div></div>
-<div data-s="sleep"><div class="row"><label>النوم (ساعات)<input type="number" inputmode="decimal" min="0" max="24" step="0.5" id="sleep"></label></div></div>
+<div data-s="sleep"><div class="row"><label>الساعات<input type="number" inputmode="numeric" min="0" max="24" id="sleepH"></label><label>الدقائق<input type="number" inputmode="numeric" min="0" max="59" id="sleepM"></label></div></div>
 <div data-s="food"><div id="food"></div><button id="addFood">إضافة أكل</button><p class="sum" id="kcal"></p></div>
 <div data-s="rating"><div class="row rate" id="rate"></div></div>
 </dialog>
@@ -206,7 +206,7 @@ function calendar(){
     +line("cardio",icons[d.cardio?.[0]?.type]||"🏃","الكارديو",(d.cardio||[]).map(c=>esc(c.type)+(+c.min?` ${esc(c.min)} د`:"")).join("، "))
     +line("steps","👣","الخطوات",+d.steps?(+d.steps).toLocaleString("en"):"")
     +line("weight","⚖️","وزنك اليوم",+d.body?esc(d.body)+" كجم":"")
-    +line("sleep","😴","النوم",+d.sleep?esc(d.sleep)+" ساعات":"")
+    +line("sleep","😴","النوم",+d.sleep?dur(d.sleep):"")
     +line("food","🔥","السعرات",eaten(d)?eaten(d).toLocaleString("en"):"")
     +line("rating","⭐","تقييم اليوم",d.rating?rates[d.rating-1]:"");
 }
@@ -220,6 +220,7 @@ function streak(){
 }
 const inMonth=date=>{const p=key(date).slice(0,7);return Object.entries(days).filter(([k])=>k.startsWith(p)).map(x=>x[1])};
 const avg=(list,f)=>{const v=list.map(d=>+d[f]).filter(Boolean);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0};
+const dur=h=>{const m=Math.round(h*60);return Math.floor(m/60)+" س"+(m%60?" "+m%60+" د":"")};
 function totals(){
   const list=inMonth(view), w=avg(list,"body"), before=avg(inMonth(new Date(view.getFullYear(),view.getMonth()-1,1)),"body"), sl=avg(list,"sleep");
   const diff=w&&before?+(w-before).toFixed(1):null;
@@ -228,7 +229,7 @@ function totals(){
     +card("🏋️","أيام التمرين",list.filter(trained).length,"هذا الشهر")
     +card("🏃","مرات الجري",list.reduce((s,d)=>s+(d.cardio||[]).filter(c=>c.type==="جري").length,0),"هذا الشهر")
     +card("👣","مجموع الخطوات",list.reduce((s,d)=>s+(+d.steps||0),0).toLocaleString("en"),"هذا الشهر")
-    +card("😴","متوسط النوم",sl?sl.toFixed(1):"–",sl?"ساعة":"")
+    +card("😴","متوسط النوم",sl?dur(sl):"–")
     +`<div class="stat wide"><span>⚖️ متوسط الوزن</span><b>${w?w.toFixed(1)+" كجم":"–"}</b><small>${diff===null?"":diff===0?"نفس الماضي":(diff>0?"▲ ":"▼ ")+Math.abs(diff)+" عن الماضي"}</small></div>`;
 }
 const input=(f,v,ph,num=true)=>`<label>${ph}<input data-f="${f}" value="${esc(v)}" ${num?'type="number" inputmode="decimal" min="0"':""}></label>`;
@@ -271,8 +272,10 @@ const older=x=>x.list?{name:x.name,kg:x.list[0]?.kg||"",sr:x.list[0]?.reps?x.lis
 function open(k,sec="pick"){
   cur=k; day={sets:[],cardio:[],food:[],...structuredClone(days[k]||{})};
   $("title").textContent=new Date(k+"T12:00").toLocaleDateString("ar-SA-u-ca-gregory-nu-latn",{weekday:"long",day:"numeric",month:"long"});
-  for(const f of ["steps","sleep","body"]) $(f).value=day[f]||"";
+  for(const f of ["steps","body"]) $(f).value=day[f]||"";
   day.sets=day.sets.map(older);
+  const mins=Math.round((+day.sleep||0)*60);
+  $("sleepH").value=mins?Math.floor(mins/60):""; $("sleepM").value=mins?mins%60:"";
   rows();
   for(const el of $("sheet").querySelectorAll("[data-s]")) el.hidden=el.dataset.s!==sec;
   $("title").textContent=names[sec]+"، "+$("title").textContent;
@@ -294,6 +297,7 @@ for(const [id,l,v] of [["addSet","sets",{name:""}],["addCardio","cardio",{type:"
 $("sheet").oninput=e=>{
   const t=e.target, r=t.closest("[data-l]");
   if(t.id==="newDay")return;
+  if(t.id==="sleepH"||t.id==="sleepM"){const m=(+$("sleepH").value||0)*60+(+$("sleepM").value||0);day.sleep=m?m/60:"";save();return}
   const rt=current();
   if(rt&&r?.dataset.l==="sets"&&t.dataset.f==="name"){
     const old=day.sets[r.dataset.i].name, j=old?rt.ex.indexOf(old):-1;
