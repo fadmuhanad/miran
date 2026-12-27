@@ -154,7 +154,12 @@ footer{margin-top:25px;border-top:1px solid var(--line);padding-top:25px;text-al
 
 <script type="module">
 // الصق إعدادات Firebase هنا (من Project settings ← Your apps)
-const firebaseConfig = { apiKey:"", authDomain:"", projectId:"", appId:"" };
+const firebaseConfig = {
+  apiKey: "AIzaSyAU_MOrBmXurLBt0Rd1Mhdh1N9mXV2PD3s",
+  authDomain: "osboo3i.firebaseapp.com",
+  projectId: "osboo3i",
+  appId: "1:840650063467:web:1b7943bd9633e02d10fb2e"
+};
 
 const $=id=>document.getElementById(id);
 const types={"مشي":3.5,"جري":9.8,"دراجة":7.5,"سباحة":7,"حبل":11,"إليبتكال":5};
@@ -331,7 +336,11 @@ if(!firebaseConfig.apiKey){
   $("auth").onclick=()=>$("status").textContent="ضف إعدادات Firebase في index.html عشان يشتغل الدخول.";
 }else{
   const v="https://www.gstatic.com/firebasejs/10.14.1/firebase-";
-  const [A,U,F]=await Promise.all([import(v+"app.js"),import(v+"auth.js"),import(v+"firestore.js")]);
+  const [A,U,F]=await Promise.all([import(v+"app.js"),import(v+"auth.js"),import(v+"firestore.js")]).catch(()=>{
+    const msg="تعذر تحميل Firebase. افتح الرابط من قيت هب وتأكد من الإنترنت. تسجيلك محفوظ في هذا الجهاز.";
+    $("status").textContent=msg; $("auth").onclick=()=>$("status").textContent=msg;
+    return new Promise(()=>{});
+  });
   const app=A.initializeApp(firebaseConfig), auth=U.getAuth(app);
   const db=F.initializeFirestore(app,{localCache:F.persistentLocalCache()});
   const fail=()=>$("status").textContent="تعذرت المزامنة. تأكد من الاتصال وقواعد Firestore.";
