@@ -348,7 +348,7 @@ if(!firebaseConfig.apiKey){
   U.onAuthStateChanged(auth,user=>{
     stop?.(); $("sheet").close();
     $("auth").textContent=user?"خروج":"دخول";
-    $("status").textContent=user?"":"بياناتك محفوظة في هذا الجهاز. سجّل دخولك بقوقل عشان تتزامن.";
+    $("status").textContent=user?`☁️ متزامن مع حسابك: ${user.displayName||user.email}`:"بياناتك محفوظة في هذا الجهاز. سجّل دخولك بقوقل عشان تتزامن.";
     store="miran:"+(user?.uid||"guest"); days=read(store);
     cloudSave=user?(k,d)=>F.setDoc(F.doc(db,"miranUsers",user.uid,"days",k),d).catch(fail):null;
     totals(); calendar();
